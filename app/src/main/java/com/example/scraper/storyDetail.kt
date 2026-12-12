@@ -7,9 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.GestureDetector
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -38,10 +36,12 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
     private var isCurrentStoryVideo: Boolean = false
     private var isVideoPrepared: Boolean = false
     private var isStoryPaused: Boolean = false
+    private var pausedByZoom: Boolean = false
 
     private val progressHandler = Handler(Looper.getMainLooper())
     private var progressRunnable: Runnable? = null
     private var progressSegments: List<ProgressBar> = emptyList()
+    private var pinchZoomHandler: PinchZoomHandler? = null
 
     private var imageElapsedMs: Long = 0L
     private var imageStartTimeMs: Long = 0L
@@ -127,30 +127,28 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
 
         setupProgressSegments(view)
 
-        if (storyList.isNotEmpty()) {
-            displayStoryAtIndex(currentIndex, view)
-        }
-
-        // Left tap -> Previous story, Center tap -> Play/Pause (or Next), Right tap -> Next story
-        val gestureDetector = GestureDetector(
-            requireContext(),
-            object : GestureDetector.SimpleOnGestureListener() {
-                override fun onDown(e: MotionEvent): Boolean = true
-
-                override fun onSingleTapUp(e: MotionEvent): Boolean {
-                    val width = view.width.takeIf { it > 0 } ?: return false
+        val imageView = view.findViewById<ImageView>(R.id.story_image_view)
+        val videoView = view.findViewById<VideoView>(R.id.story_video_view)
+        pinchZoomHandler = PinchZoomHandler(
+            hostView = view,
+            targets = listOfNotNull(imageView, videoView),
+            onSingleTap = { e ->
+                if (pinchZoomHandler?.isZoomed != true) {
+                    val width = view.width.takeIf { it > 0 } ?: return@PinchZoomHandler
                     when {
                         e.x < width * 0.25f -> goToPreviousStory(view)
                         e.x > width * 0.75f -> goToNextStory(view)
                         else -> togglePlayPause(view)
                     }
-                    return true
                 }
+            },
+            onZoomStateChanged = { zoomed ->
+                handleZoomStateChange(view, zoomed)
             }
-        )
+        ).also { it.attach() }
 
-        view.setOnTouchListener { _, event ->
-            gestureDetector.onTouchEvent(event)
+        if (storyList.isNotEmpty()) {
+            displayStoryAtIndex(currentIndex, view)
         }
 
         view.findViewById<View>(R.id.btn_download_video)?.setOnClickListener {
@@ -229,7 +227,36 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         }
     }
 
+    private fun handleZoomStateChange(view: View, zoomed: Boolean) {
+        if (zoomed) {
+            if (!isStoryPaused) {
+                pausedByZoom = true
+                isStoryPaused = true
+                stopProgressUpdates()
+                if (isCurrentStoryVideo) {
+                    view.findViewById<VideoView>(R.id.story_video_view)?.pause()
+                } else {
+                    imageElapsedMs += SystemClock.elapsedRealtime() - imageStartTimeMs
+                }
+            }
+        } else if (pausedByZoom) {
+            pausedByZoom = false
+            isStoryPaused = false
+            view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.GONE
+            if (isCurrentStoryVideo) {
+                val videoView = view.findViewById<VideoView>(R.id.story_video_view)
+                if (videoView != null && isVideoPrepared) {
+                    videoView.start()
+                    startVideoProgressUpdates(videoView)
+                }
+            } else {
+                startImageProgressUpdates(view, resume = true)
+            }
+        }
+    }
+
     private fun togglePlayPause(view: View) {
+        pausedByZoom = false
         val pauseButton = view.findViewById<FrameLayout>(R.id.btn_center_play_pause)
         if (isCurrentStoryVideo) {
             val videoView = view.findViewById<VideoView>(R.id.story_video_view) ?: return
@@ -325,7 +352,9 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         stopProgressUpdates()
         isVideoPrepared = false
         isStoryPaused = false
+        pausedByZoom = false
         imageElapsedMs = 0L
+        pinchZoomHandler?.resetZoom(animate = false)
         view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.GONE
         syncProgressSegments(index)
 
@@ -455,6 +484,7 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
 
     override fun onDestroyView() {
         stopProgressUpdates()
+        pinchZoomHandler = null
         view?.findViewById<VideoView>(R.id.story_video_view)?.stopPlayback()
         super.onDestroyView()
     }
