@@ -1,10 +1,12 @@
 package com.example.scraper
 
 import android.annotation.SuppressLint
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -12,22 +14,37 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.VideoView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.target.Target
 
 class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: Int = 0) : Fragment() {
 
+    companion object {
+        private const val IMAGE_STORY_DURATION_MS = 5000L
+        private const val PROGRESS_TICK_MS = 30L
+    }
+
     private var storyList: List<StoryItem> = emptyList()
-    private var currentIndex: Int = initialPosition // Abhi konsi story play ho rahi hai (0, 1, 2...)
+    private var currentIndex: Int = initialPosition
     private var isCurrentStoryVideo: Boolean = false
     private var isVideoPrepared: Boolean = false
-    private var isVideoPaused: Boolean = false
+    private var isStoryPaused: Boolean = false
 
     private val progressHandler = Handler(Looper.getMainLooper())
     private var progressRunnable: Runnable? = null
+    private var progressSegments: List<ProgressBar> = emptyList()
+
+    private var imageElapsedMs: Long = 0L
+    private var imageStartTimeMs: Long = 0L
 
     private var pendingDownloadAction: (() -> Unit)? = null
 
@@ -78,6 +95,11 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         super.onViewCreated(view, savedInstanceState)
 
         storyList = selectedStory?.items ?: emptyList()
+        currentIndex = if (storyList.isNotEmpty()) {
+            initialPosition.coerceIn(0, storyList.lastIndex)
+        } else {
+            0
+        }
 
         val owner = selectedStory?.owner
         view.findViewById<TextView>(R.id.tv_story_username)?.text = owner?.username ?: ""
@@ -100,16 +122,16 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
 
         val pauseButton = view.findViewById<FrameLayout>(R.id.btn_center_play_pause)
         pauseButton?.setOnClickListener {
-            if (isCurrentStoryVideo) {
-                toggleVideoPlayPause(view)
-            }
+            togglePlayPause(view)
         }
+
+        setupProgressSegments(view)
 
         if (storyList.isNotEmpty()) {
             displayStoryAtIndex(currentIndex, view)
         }
 
-        // Left tap -> Previous story, Center tap -> Play/Pause video (or Next for image), Right tap -> Next story
+        // Left tap -> Previous story, Center tap -> Play/Pause (or Next), Right tap -> Next story
         val gestureDetector = GestureDetector(
             requireContext(),
             object : GestureDetector.SimpleOnGestureListener() {
@@ -120,8 +142,7 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
                     when {
                         e.x < width * 0.25f -> goToPreviousStory(view)
                         e.x > width * 0.75f -> goToNextStory(view)
-                        isCurrentStoryVideo -> toggleVideoPlayPause(view)
-                        else -> goToNextStory(view)
+                        else -> togglePlayPause(view)
                     }
                     return true
                 }
@@ -144,9 +165,56 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         }
     }
 
+    private fun setupProgressSegments(view: View) {
+        val container = view.findViewById<LinearLayout>(R.id.story_progress_bar_container) ?: return
+        val count = storyList.size
+        if (count <= 1) {
+            progressSegments = listOfNotNull(view.findViewById(R.id.story_progress_1))
+            return
+        }
+
+        container.removeAllViews()
+        val gapPx = (4 * resources.displayMetrics.density).toInt()
+        val segments = ArrayList<ProgressBar>(count)
+
+        for (i in 0 until count) {
+            val bar = ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = 0
+                progressDrawable = ContextCompat.getDrawable(
+                    requireContext(),
+                    R.drawable.bg_story_progress_track
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    1f
+                ).apply {
+                    if (i < count - 1) marginEnd = gapPx
+                }
+            }
+            container.addView(bar)
+            segments.add(bar)
+        }
+        progressSegments = segments
+    }
+
+    private fun syncProgressSegments(activeIndex: Int) {
+        progressSegments.forEachIndexed { index, bar ->
+            bar.progress = when {
+                index < activeIndex -> 100
+                else -> 0
+            }
+        }
+    }
+
+    private fun currentProgressBar(): ProgressBar? = progressSegments.getOrNull(currentIndex)
+
     private fun goToPreviousStory(view: View) {
         if (currentIndex > 0) {
             currentIndex--
+            displayStoryAtIndex(currentIndex, view)
+        } else {
             displayStoryAtIndex(currentIndex, view)
         }
     }
@@ -156,44 +224,56 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
             currentIndex++
             displayStoryAtIndex(currentIndex, view)
         } else if (parentFragmentManager.backStackEntryCount > 0) {
+            stopProgressUpdates()
             parentFragmentManager.popBackStack()
         }
     }
 
-    private fun toggleVideoPlayPause(view: View) {
-        val videoView = view.findViewById<VideoView>(R.id.story_video_view) ?: return
+    private fun togglePlayPause(view: View) {
         val pauseButton = view.findViewById<FrameLayout>(R.id.btn_center_play_pause)
-
-        if (isVideoPaused || !videoView.isPlaying) {
-            isVideoPaused = false
-            pauseButton?.visibility = View.GONE
-            if (isVideoPrepared) {
-                videoView.start()
-                startProgressUpdates(videoView, view)
+        if (isCurrentStoryVideo) {
+            val videoView = view.findViewById<VideoView>(R.id.story_video_view) ?: return
+            if (isStoryPaused || !videoView.isPlaying) {
+                isStoryPaused = false
+                pauseButton?.visibility = View.GONE
+                if (isVideoPrepared) {
+                    videoView.start()
+                    startVideoProgressUpdates(videoView)
+                }
+            } else {
+                isStoryPaused = true
+                videoView.pause()
+                stopProgressUpdates()
+                pauseButton?.visibility = View.VISIBLE
             }
         } else {
-            isVideoPaused = true
-            videoView.pause()
-            stopProgressUpdates()
-            pauseButton?.visibility = View.VISIBLE
+            if (isStoryPaused) {
+                isStoryPaused = false
+                pauseButton?.visibility = View.GONE
+                startImageProgressUpdates(view, resume = true)
+            } else {
+                isStoryPaused = true
+                imageElapsedMs += SystemClock.elapsedRealtime() - imageStartTimeMs
+                stopProgressUpdates()
+                pauseButton?.visibility = View.VISIBLE
+            }
         }
     }
 
-
-
-    private fun startProgressUpdates(videoView: VideoView, view: View) {
+    private fun startVideoProgressUpdates(videoView: VideoView) {
         stopProgressUpdates()
-        val progressBar = view.findViewById<ProgressBar>(R.id.story_progress_1) ?: return
+        val progressBar = currentProgressBar() ?: return
+        val activeIndex = currentIndex
         val runnable = object : Runnable {
             override fun run() {
-                if (!isAdded || isVideoPaused) return
+                if (!isAdded || isStoryPaused || activeIndex != currentIndex) return
                 val duration = videoView.duration
                 val currentPosition = videoView.currentPosition
                 if (duration > 0) {
                     progressBar.progress = ((currentPosition * 100L) / duration).toInt().coerceIn(0, 100)
                 }
-                if (videoView.isPlaying) {
-                    progressHandler.postDelayed(this, 50L)
+                if (isVideoPrepared && !isStoryPaused) {
+                    progressHandler.postDelayed(this, PROGRESS_TICK_MS)
                 }
             }
         }
@@ -201,6 +281,32 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         progressHandler.post(runnable)
     }
 
+    private fun startImageProgressUpdates(view: View, resume: Boolean = false) {
+        stopProgressUpdates()
+        if (!resume) {
+            imageElapsedMs = 0L
+        }
+        imageStartTimeMs = SystemClock.elapsedRealtime()
+        val progressBar = currentProgressBar()
+        val activeIndex = currentIndex
+
+        val runnable = object : Runnable {
+            override fun run() {
+                if (!isAdded || isStoryPaused || activeIndex != currentIndex) return
+                val totalElapsed = imageElapsedMs + (SystemClock.elapsedRealtime() - imageStartTimeMs)
+                val progress = ((totalElapsed * 100L) / IMAGE_STORY_DURATION_MS).toInt().coerceIn(0, 100)
+                progressBar?.progress = progress
+
+                if (totalElapsed >= IMAGE_STORY_DURATION_MS) {
+                    goToNextStory(view)
+                } else {
+                    progressHandler.postDelayed(this, PROGRESS_TICK_MS)
+                }
+            }
+        }
+        progressRunnable = runnable
+        progressHandler.post(runnable)
+    }
 
     private fun stopProgressUpdates() {
         progressRunnable?.let { progressHandler.removeCallbacks(it) }
@@ -218,9 +324,10 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         // Reset playback & progress state
         stopProgressUpdates()
         isVideoPrepared = false
-        isVideoPaused = false
+        isStoryPaused = false
+        imageElapsedMs = 0L
         view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.GONE
-        view.findViewById<ProgressBar>(R.id.story_progress_1)?.progress = 0
+        syncProgressSegments(index)
 
         // Timestamp Set Karein
         val timeAgoText = formatTimeAgo(currentItem.takenAt)
@@ -243,6 +350,7 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
             imageView?.visibility = View.GONE
             videoView?.visibility = View.VISIBLE
             videoView?.setOnErrorListener { _, _, _ ->
+                if (!isAdded || index != currentIndex) return@setOnErrorListener true
                 isCurrentStoryVideo = false
                 stopProgressUpdates()
                 view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.GONE
@@ -250,48 +358,80 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
                 imageView?.visibility = View.VISIBLE
                 val fallbackThumb = currentItem.thumbnailUrl?.takeIf { it.isNotBlank() }
                 if (imageView != null && fallbackThumb != null) {
-                    Glide.with(this)
-                        .load(fallbackThumb)
-                        .placeholder(R.drawable.ic_spy_hat_glasses)
-                        .error(R.drawable.ic_spy_hat_glasses)
-                        .into(imageView)
+                    loadStoryImageAndAutoplay(imageView, fallbackThumb, index, view)
+                } else {
+                    startImageProgressUpdates(view)
                 }
                 true
             }
             videoView?.setOnCompletionListener {
+                if (!isAdded || index != currentIndex) return@setOnCompletionListener
                 stopProgressUpdates()
-                view.findViewById<ProgressBar>(R.id.story_progress_1)?.progress = 100
-                if (currentIndex < storyList.size - 1) {
-                    goToNextStory(view)
-                } else {
-                    isVideoPaused = true
-                    view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.VISIBLE
-                }
+                currentProgressBar()?.progress = 100
+                goToNextStory(view)
             }
             videoView?.setVideoURI(Uri.parse(mediaUrl))
             videoView?.setOnPreparedListener { mp ->
+                if (!isAdded || index != currentIndex) return@setOnPreparedListener
                 mp.isLooping = false
                 isVideoPrepared = true
-                if (isVideoPaused) {
+                if (isStoryPaused) {
                     videoView.pause()
                     view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.VISIBLE
                 } else {
                     videoView.start()
                     view.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.GONE
-                    startProgressUpdates(videoView, view)
+                    startVideoProgressUpdates(videoView)
                 }
             }
         } else {
             videoView?.visibility = View.GONE
             imageView?.visibility = View.VISIBLE
             if (imageView != null && mediaUrl.isNotEmpty()) {
-                Glide.with(this)
-                    .load(mediaUrl)
-                    .placeholder(R.drawable.ic_spy_hat_glasses)
-                    .error(R.drawable.ic_spy_hat_glasses)
-                    .into(imageView)
+                loadStoryImageAndAutoplay(imageView, mediaUrl, index, view)
+            } else {
+                startImageProgressUpdates(view)
             }
         }
+    }
+
+    private fun loadStoryImageAndAutoplay(
+        imageView: ImageView,
+        imageUrl: String,
+        storyIndex: Int,
+        rootView: View
+    ) {
+        Glide.with(this)
+            .load(imageUrl)
+            .placeholder(R.drawable.ic_spy_hat_glasses)
+            .error(R.drawable.ic_spy_hat_glasses)
+            .listener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(
+                    e: GlideException?,
+                    model: Any?,
+                    target: Target<Drawable>,
+                    isFirstResource: Boolean
+                ): Boolean {
+                    if (isAdded && storyIndex == currentIndex && !isCurrentStoryVideo && !isStoryPaused) {
+                        startImageProgressUpdates(rootView)
+                    }
+                    return false
+                }
+
+                override fun onResourceReady(
+                    resource: Drawable,
+                    model: Any,
+                    target: Target<Drawable>?,
+                    dataSource: DataSource,
+                    isFirstResource: Boolean
+                ): Boolean {
+                    if (isAdded && storyIndex == currentIndex && !isCurrentStoryVideo && !isStoryPaused) {
+                        startImageProgressUpdates(rootView)
+                    }
+                    return false
+                }
+            })
+            .into(imageView)
     }
 
     override fun onPause() {
@@ -300,11 +440,16 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         if (isCurrentStoryVideo) {
             val videoView = root.findViewById<VideoView>(R.id.story_video_view)
             if (videoView?.isPlaying == true) {
-                isVideoPaused = true
+                isStoryPaused = true
                 videoView.pause()
                 stopProgressUpdates()
                 root.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.VISIBLE
             }
+        } else if (!isStoryPaused) {
+            isStoryPaused = true
+            imageElapsedMs += SystemClock.elapsedRealtime() - imageStartTimeMs
+            stopProgressUpdates()
+            root.findViewById<FrameLayout>(R.id.btn_center_play_pause)?.visibility = View.VISIBLE
         }
     }
 
