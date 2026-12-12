@@ -116,6 +116,7 @@
                     app:layout_constraintStart_toStartOf="@id/post_image"
                     app:layout_constraintTop_toTopOf="@id/post_image"
                     app:resize_mode="fit"
+                    app:surface_type="texture_view"
                     app:use_controller="false" />
 
                 <!-- Video Play Overlay Icon -->

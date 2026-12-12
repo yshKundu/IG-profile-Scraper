@@ -28,6 +28,8 @@ class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
     private val viewModel: Home_ViewModel by activityViewModels()
     private var exoPlayer: ExoPlayer? = null
     private var currentSlideIndex = 0
+    private var pinchZoomHandler: PinchZoomHandler? = null
+    private var currentVideoToggleAction: (() -> Unit)? = null
 
     private var pendingDownloadAction: (() -> Unit)? = null
 
@@ -93,6 +95,21 @@ class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
         }
 
         // 3. Post Image / Carousel & Video Setup
+        val mediaContainer = view.findViewById<View>(R.id.media_container)
+        val postImage = view.findViewById<ImageView>(R.id.post_image)
+        val playerView = view.findViewById<PlayerView>(R.id.player_view)
+        if (mediaContainer != null) {
+            pinchZoomHandler = PinchZoomHandler(
+                hostView = mediaContainer,
+                targets = listOfNotNull(postImage, playerView),
+                onSingleTap = {
+                    if (pinchZoomHandler?.isZoomed != true) {
+                        currentVideoToggleAction?.invoke()
+                    }
+                }
+            ).also { it.attach() }
+        }
+
         val mediaList = selectedPost?.media ?: emptyList()
         currentSlideIndex = 0
         if (mediaList.isNotEmpty()) {
@@ -147,10 +164,11 @@ class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
         val postImage = view.findViewById<ImageView>(R.id.post_image)
         val playerView = view.findViewById<PlayerView>(R.id.player_view)
         val btnPlay = view.findViewById<View>(R.id.btn_play)
-        val mediaContainer = view.findViewById<View>(R.id.media_container)
         val btnPrevSlide = view.findViewById<View>(R.id.btn_prev_slide)
         val btnNextSlide = view.findViewById<View>(R.id.btn_next_slide)
         val slideCount = view.findViewById<TextView>(R.id.slide_count)
+
+        pinchZoomHandler?.resetZoom(animate = false)
 
         exoPlayer?.release()
         exoPlayer = null
@@ -176,19 +194,15 @@ class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
         if (mediaType == "video" && videoUrl.isNotBlank()) {
             btnPlay?.visibility = View.VISIBLE
 
-            val playClickListener = View.OnClickListener {
+            val playToggle = {
                 togglePlayPause(postImage, playerView, btnPlay, videoUrl)
             }
-            mediaContainer?.setOnClickListener(playClickListener)
-            btnPlay?.setOnClickListener(playClickListener)
-            postImage?.setOnClickListener(playClickListener)
-            playerView?.setOnClickListener(playClickListener)
+            currentVideoToggleAction = playToggle
+            btnPlay?.setOnClickListener { playToggle() }
         } else {
             btnPlay?.visibility = View.GONE
-            mediaContainer?.setOnClickListener(null)
+            currentVideoToggleAction = null
             btnPlay?.setOnClickListener(null)
-            postImage?.setOnClickListener(null)
-            playerView?.setOnClickListener(null)
         }
 
         if (mediaList.size > 1) {
@@ -269,6 +283,8 @@ class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        pinchZoomHandler = null
+        currentVideoToggleAction = null
         exoPlayer?.release()
         exoPlayer = null
     }
