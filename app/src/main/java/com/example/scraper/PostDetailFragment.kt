@@ -145,11 +145,11 @@ class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
             val currentMedia = mediaList.getOrNull(currentSlideIndex) ?: return@setOnClickListener
             val mediaType = currentMedia.type?.lowercase()?.ifBlank { selectedPost?.type?.lowercase() }
                 ?: selectedPost?.type?.lowercase()
-            val isVideo = mediaType == "video"
+            val hasPlayableVideoUrl = mediaType == "video" && !currentMedia.url.isNullOrBlank()
             val downloadUrl : String? = currentMedia.url?.ifBlank { currentMedia.thumbnailUrl }
                 ?: currentMedia.thumbnailUrl
 
-            startDownload(downloadUrl, isVideo, usernameText)
+            startDownload(downloadUrl, hasPlayableVideoUrl, usernameText)
         }
     }
 

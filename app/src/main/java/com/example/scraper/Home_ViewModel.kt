@@ -20,14 +20,21 @@ enum class CategoryType {
 data class HomeUiState(
     val profileInfo : profileInfo? = null,
     val isSearching : Boolean = false,
+    val isLoadingMore : Boolean = false,
     val errMsg : String = "",
     val selectedCategory: CategoryType = CategoryType.PROFILE,
     val postList : List<items> = emptyList(),
+    val postsMaxId : String? = null,
+    val postsHasNextPage : Boolean = false,
+    val reelsList : List<items> = emptyList(),
+    val reelsMaxId : String? = null,
+    val reelsHasNextPage : Boolean = false,
     val storiesData : StoryItems? = null,
     val shouldNavigate : Boolean = false,
     val selectedHighlightData: StoryItems? = null,
     val highlightData : highlightInfo? = null,
     val hasFetchedPosts: Boolean = false,
+    val hasFetchedReels: Boolean = false,
     val hasFetchedStories: Boolean = false,
     val hasFetchedHighlights: Boolean = false
 )
@@ -85,15 +92,26 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getProfile(userName : String){
 
-        viewModelScope.launch { 
+        viewModelScope.launch {
+            highlightCache.clear()
             _uiState.value = _uiState.value.copy(
                 isSearching = true,
+                isLoadingMore = false,
                 errMsg = "",
                 profileInfo = null,
                 postList = emptyList(),
+                postsMaxId = null,
+                postsHasNextPage = false,
+                reelsList = emptyList(),
+                reelsMaxId = null,
+                reelsHasNextPage = false,
                 storiesData = null,
                 highlightData = null,
                 selectedHighlightData = null,
+                hasFetchedPosts = false,
+                hasFetchedReels = false,
+                hasFetchedStories = false,
+                hasFetchedHighlights = false,
                 selectedCategory = CategoryType.PROFILE
             )
 
@@ -162,56 +180,180 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = _uiState.value.copy(errMsg = "")
     }
 
-    fun getPosts(){
-        if (_uiState.value.hasFetchedPosts) return
+    fun getPosts(loadMore: Boolean = false){
+        val currentState = _uiState.value
+        if (loadMore) {
+            if (!currentState.postsHasNextPage || currentState.postsMaxId.isNullOrBlank() ||
+                currentState.isLoadingMore || currentState.isSearching
+            ) return
+        } else {
+            if (currentState.hasFetchedPosts) return
+        }
+
+        val cursor = if (loadMore) currentState.postsMaxId else null
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
-                isSearching = true,
+                isSearching = !loadMore,
+                isLoadingMore = loadMore,
                 errMsg = ""
             )
 
-
             try {
-            val response = repository.getPosts(activeUser)
-            if (response.isSuccessful) {
-                val postList = response.body()?.result?.items ?: emptyList()
-                _uiState.value = _uiState.value.copy(
-                    isSearching = false,
-                    postList = postList,
-                    hasFetchedPosts = true
-                )
-            } else {
-                val rawError = response.errorBody()?.string()
-                val httpMessage = parseHttpError(response.code(), rawError)
-                _uiState.value = _uiState.value.copy(
-                    isSearching = false,
-                    errMsg = httpMessage
-                )
-            }
+                val response = repository.getPosts(activeUser, cursor)
+                if (response.isSuccessful) {
+                    val result = response.body()?.result
+                    val fetchedItems = result?.items ?: emptyList()
+                    val mergedPosts = if (loadMore) {
+                        mergeUniqueItems(_uiState.value.postList, fetchedItems)
+                    } else {
+                        fetchedItems
+                    }
+                    val nextMaxId = result?.pageInfo?.maxId
+                    val hasNextPage = result?.pageInfo?.hasNextPage == true && !nextMaxId.isNullOrBlank()
 
-        } catch (ex: UnknownHostException) {
+                    _uiState.value = _uiState.value.copy(
+                        isSearching = false,
+                        isLoadingMore = false,
+                        postList = mergedPosts,
+                        postsMaxId = nextMaxId,
+                        postsHasNextPage = hasNextPage,
+                        hasFetchedPosts = true
+                    )
+                } else {
+                    val rawError = response.errorBody()?.string()
+                    val httpMessage = parseHttpError(response.code(), rawError)
+                    _uiState.value = _uiState.value.copy(
+                        isSearching = false,
+                        isLoadingMore = false,
+                        errMsg = httpMessage
+                    )
+                }
+
+            } catch (ex: UnknownHostException) {
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
+                    isLoadingMore = false,
                     errMsg = "No Internet conection"
                 )
-            }catch (ex: SocketTimeoutException) {
+            } catch (ex: SocketTimeoutException) {
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
+                    isLoadingMore = false,
                     errMsg = "Conection timeout, Server is busy"
                 )
-            }catch (ex : ConnectException){
+            } catch (ex: ConnectException) {
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
+                    isLoadingMore = false,
                     errMsg = "Couldn't connect to server, please try agaian later"
                 )
-            }catch (ex : Exception){
+            } catch (ex: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSearching = false,
+                    isLoadingMore = false,
                     errMsg = "Something went wrong, please try again later"
                 )
             }
         }
+    }
+
+    fun getReels(loadMore: Boolean = false) {
+        val currentState = _uiState.value
+        if (loadMore) {
+            if (!currentState.reelsHasNextPage || currentState.reelsMaxId.isNullOrBlank() ||
+                currentState.isLoadingMore || currentState.isSearching
+            ) return
+        } else {
+            if (currentState.hasFetchedReels) return
+        }
+
+        val cursor = if (loadMore) currentState.reelsMaxId else null
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isSearching = !loadMore,
+                isLoadingMore = loadMore,
+                errMsg = ""
+            )
+
+            try {
+                val response = repository.getReels(activeUser, cursor)
+                if (response.isSuccessful) {
+                    val result = response.body()?.result
+                    val fetchedItems = result?.items ?: emptyList()
+                    val mergedReels = if (loadMore) {
+                        mergeUniqueItems(_uiState.value.reelsList, fetchedItems)
+                    } else {
+                        fetchedItems
+                    }
+                    val nextMaxId = result?.pageInfo?.maxId
+                    val hasNextPage = result?.pageInfo?.hasNextPage == true && !nextMaxId.isNullOrBlank()
+
+                    _uiState.value = _uiState.value.copy(
+                        isSearching = false,
+                        isLoadingMore = false,
+                        reelsList = mergedReels,
+                        reelsMaxId = nextMaxId,
+                        reelsHasNextPage = hasNextPage,
+                        hasFetchedReels = true
+                    )
+                } else {
+                    val rawError = response.errorBody()?.string()
+                    val httpMessage = parseHttpError(response.code(), rawError)
+                    _uiState.value = _uiState.value.copy(
+                        isSearching = false,
+                        isLoadingMore = false,
+                        errMsg = httpMessage
+                    )
+                }
+            } catch (ex: UnknownHostException) {
+                _uiState.value = _uiState.value.copy(
+                    isSearching = false,
+                    isLoadingMore = false,
+                    errMsg = "No Internet conection"
+                )
+            } catch (ex: SocketTimeoutException) {
+                _uiState.value = _uiState.value.copy(
+                    isSearching = false,
+                    isLoadingMore = false,
+                    errMsg = "Conection timeout, Server is busy"
+                )
+            } catch (ex: ConnectException) {
+                _uiState.value = _uiState.value.copy(
+                    isSearching = false,
+                    isLoadingMore = false,
+                    errMsg = "Couldn't connect to server, please try agaian later"
+                )
+            } catch (ex: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSearching = false,
+                    isLoadingMore = false,
+                    errMsg = "Something went wrong, please try again later"
+                )
+            }
+        }
+    }
+
+    fun loadMoreCurrentCategory() {
+        when (_uiState.value.selectedCategory) {
+            CategoryType.POSTS -> getPosts(loadMore = true)
+            CategoryType.REELS -> getReels(loadMore = true)
+            else -> Unit
+        }
+    }
+
+    private fun mergeUniqueItems(existing: List<items>, incoming: List<items>): List<items> {
+        if (incoming.isEmpty()) return existing
+        val seenIds = existing.mapNotNull { it.id?.takeIf { id -> id.isNotBlank() } }.toHashSet()
+        val combined = existing.toMutableList()
+        for (item in incoming) {
+            val id = item.id
+            if (id.isNullOrBlank() || seenIds.add(id)) {
+                combined.add(item)
+            }
+        }
+        return combined
     }
 
     fun getStories() {
@@ -412,13 +554,19 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
             profileInfo = null,
             storiesData = null,
             postList = emptyList(),
+            postsMaxId = null,
+            postsHasNextPage = false,
+            reelsList = emptyList(),
+            reelsMaxId = null,
+            reelsHasNextPage = false,
             highlightData = null,
             selectedHighlightData = null,
+            isLoadingMore = false,
             errMsg = "",
-            hasFetchedPosts= false,
+            hasFetchedPosts = false,
+            hasFetchedReels = false,
             hasFetchedStories = false,
             hasFetchedHighlights = false,
-
         )
     }
 
