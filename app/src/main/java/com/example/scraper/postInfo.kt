@@ -5,16 +5,25 @@ data class postInfo(
 )
 
 data class ResultData(
-    val items: List<items>? = emptyList()
+    val items: List<items>? = emptyList(),
+    val pageInfo: PostsPageInfo? = null
+)
+
+data class PostsPageInfo(
+    val hasNextPage: Boolean? = false,
+    val maxId: String? = null
 )
 
 data class items(
     val id: String? = "",
     val type: String? = "",
+    val shortcode: String? = null,
+    val permalink: String? = null,
     val caption : String? = " ",
     val takenAt : Long = 0L,
-    val commentCount : Int,
-    val likeCount : Int?,
+    val commentCount : Int? = 0,
+    val likeCount : Int? = null,
+    val playCount : Int? = null,
     val likeAndViewCountsDisabled: Boolean? = false,
     val owner: profileInfo? = null,
     val media: List<media>? = emptyList()

@@ -28,10 +28,14 @@ class Home_Repository {
 //        return Response.success(storiesInfo(result = StoryItems(items = emptyList())))
     }
 
-    suspend fun getPosts(username: String): Response<postInfo> {
+    suspend fun getPosts(username: String, maxId: String? = null): Response<postInfo> {
 //        delay(2000)
-         return ClientAPI.instagramAPI.getPosts(userRequest(username))
+         return ClientAPI.instagramAPI.getPosts(userRequest(username, maxId))
 //        return Response.success(postInfo(result = ResultData(items = emptyList())))
+    }
+
+    suspend fun getReels(username: String, maxId: String? = null): Response<postInfo> {
+         return ClientAPI.instagramAPI.getReels(userRequest(username, maxId))
     }
 
     suspend fun getHighlightList(username: String): Response<highlightInfo> {

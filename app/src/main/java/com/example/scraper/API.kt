@@ -8,7 +8,8 @@ import retrofit2.http.Headers
 import retrofit2.http.POST
 
 data class userRequest(
-    val username : String
+    val username : String,
+    val maxId: String? = null
 )
 
 data class highlightStoriesRequest(
@@ -23,6 +24,11 @@ interface API {
 
     @POST("instagram-scraper/posts")
     suspend fun getPosts(
+        @Body response: userRequest
+    ): Response<postInfo>
+
+    @POST("instagram-scraper/reels")
+    suspend fun getReels(
         @Body response: userRequest
     ): Response<postInfo>
 

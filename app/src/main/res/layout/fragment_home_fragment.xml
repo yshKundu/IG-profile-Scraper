@@ -90,11 +90,14 @@
             app:layout_constraintTop_toTopOf="@id/img_app_logo">
 
             <View
+                android:id="@+id/status_dot"
                 android:layout_width="7dp"
                 android:layout_height="7dp"
-                android:background="@color/accent_emerald" />
+                android:background="@drawable/bg_status_dot"
+                android:backgroundTint="@color/accent_emerald" />
 
             <TextView
+                android:id="@+id/tv_status_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
