@@ -27,6 +27,8 @@ class Response_screen : Fragment() {
     private var lastOpenedHighlight: StoryItems? = null
     private var lastShownError: String = ""
 
+    private lateinit var postsGridAdapter: postsAdapter
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -37,6 +39,24 @@ class Response_screen : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        postsGridAdapter = postsAdapter { selectedItem ->
+            val resolvedItem = resolveMediaIfAvailable(selectedItem)
+            navigateWithAnimation(PostDetailFragment(resolvedItem))
+        }
+
+        viewBinding.btnLoadMore.setOnClickListener {
+            viewModel.loadMoreCurrentCategory()
+        }
+
+        viewBinding.responseScreenScroll.setOnScrollChangeListener { v: androidx.core.widget.NestedScrollView, _, scrollY, _, oldScrollY ->
+            if (scrollY <= oldScrollY) return@setOnScrollChangeListener
+            val child = v.getChildAt(0) ?: return@setOnScrollChangeListener
+            val distanceToBottom = child.measuredHeight - v.measuredHeight - scrollY
+            if (distanceToBottom <= 350) {
+                viewModel.loadMoreCurrentCategory()
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.uiState.collect { state ->
@@ -52,10 +72,11 @@ class Response_screen : Fragment() {
                     lastShownError = ""
                 }
 
-                // Skeleton loading animation
+                // Skeleton loading animation (initial load only, not load-more pagination)
                 if (state.isSearching) {
                     wasLoading = true
                     showSkeletonLoading(true)
+                    updateLoadMoreFooter(show = false, isLoadingMore = false)
                     return@collect
                 } else {
                     showSkeletonLoading(false)
@@ -70,16 +91,23 @@ class Response_screen : Fragment() {
                             subtitle = "This account has no posts or is private"
                         )
                         if (hasPosts) {
-                            viewBinding.contentRecycler.adapter = postsAdapter(state.postList) { selectedPost ->
-                                navigateWithAnimation(PostDetailFragment(selectedPost))
+                            if (viewBinding.contentRecycler.adapter !== postsGridAdapter) {
+                                viewBinding.contentRecycler.adapter = postsGridAdapter
                             }
+                            postsGridAdapter.submitList(state.postList)
                             triggerGridEntranceIfNeeded()
                         } else {
                             viewBinding.contentRecycler.adapter = null
+                            postsGridAdapter.submitList(emptyList())
                         }
+                        updateLoadMoreFooter(
+                            show = hasPosts && (state.postsHasNextPage || state.isLoadingMore),
+                            isLoadingMore = state.isLoadingMore
+                        )
                     }
 
                     CategoryType.STORIES -> {
+                        updateLoadMoreFooter(show = false, isLoadingMore = false)
                         val storiesData = state.storiesData
                         val hasStories = !storiesData?.items.isNullOrEmpty()
                         toggleEmptyState(
@@ -99,7 +127,7 @@ class Response_screen : Fragment() {
                     }
 
                     CategoryType.REELS -> {
-                        val reelsList = state.postList.filter { it.type?.lowercase() == "video" }
+                        val reelsList = state.reelsList
                         val hasReels = reelsList.isNotEmpty()
                         toggleEmptyState(
                             show = !hasReels,
@@ -107,16 +135,23 @@ class Response_screen : Fragment() {
                             subtitle = "No video reels available for this account"
                         )
                         if (hasReels) {
-                            viewBinding.contentRecycler.adapter = postsAdapter(reelsList) { reel ->
-                                navigateWithAnimation(PostDetailFragment(reel))
+                            if (viewBinding.contentRecycler.adapter !== postsGridAdapter) {
+                                viewBinding.contentRecycler.adapter = postsGridAdapter
                             }
+                            postsGridAdapter.submitList(reelsList)
                             triggerGridEntranceIfNeeded()
                         } else {
                             viewBinding.contentRecycler.adapter = null
+                            postsGridAdapter.submitList(emptyList())
                         }
+                        updateLoadMoreFooter(
+                            show = hasReels && (state.reelsHasNextPage || state.isLoadingMore),
+                            isLoadingMore = state.isLoadingMore
+                        )
                     }
 
                     CategoryType.HIGHLIGHTS -> {
+                        updateLoadMoreFooter(show = false, isLoadingMore = false)
                         val highlightList = state.highlightData?.result?.items ?: emptyList()
                         val hasHighlights = highlightList.isNotEmpty()
                         toggleEmptyState(
@@ -157,6 +192,7 @@ class Response_screen : Fragment() {
                     }
 
                     CategoryType.PROFILE -> {
+                        updateLoadMoreFooter(show = false, isLoadingMore = false)
                         toggleEmptyState(
                             show = true,
                             title = "Select a category above",
@@ -183,7 +219,7 @@ class Response_screen : Fragment() {
         viewBinding.cardReels.setOnClickListener {
             bouncePill(it)
             viewModel.selectCategory(CategoryType.REELS)
-                viewModel.getPosts()
+            viewModel.getReels()
         }
 
         viewBinding.cardHighlights.setOnClickListener {
@@ -203,6 +239,36 @@ class Response_screen : Fragment() {
         }
     }
 
+    private fun resolveMediaIfAvailable(item: items): items {
+        val hasPlayableUrl = item.media?.any { !it.url.isNullOrBlank() } == true
+        if (hasPlayableUrl) return item
+
+        val matchingPost = viewModel.uiState.value.postList.firstOrNull { post ->
+            (!item.id.isNullOrBlank() && post.id == item.id) ||
+                (!item.shortcode.isNullOrBlank() && post.shortcode == item.shortcode)
+        }
+        return if (matchingPost?.media?.any { !it.url.isNullOrBlank() } == true) {
+            item.copy(
+                media = matchingPost.media,
+                caption = item.caption?.ifBlank { matchingPost.caption ?: "" } ?: matchingPost.caption
+            )
+        } else {
+            item
+        }
+    }
+
+    private fun updateLoadMoreFooter(show: Boolean, isLoadingMore: Boolean) {
+        if (!show) {
+            viewBinding.loadMoreContainer.visibility = View.GONE
+            viewBinding.progressLoadMore.visibility = View.GONE
+            viewBinding.btnLoadMore.visibility = View.GONE
+            return
+        }
+        viewBinding.loadMoreContainer.visibility = View.VISIBLE
+        viewBinding.progressLoadMore.visibility = if (isLoadingMore) View.VISIBLE else View.GONE
+        viewBinding.btnLoadMore.visibility = if (isLoadingMore) View.GONE else View.VISIBLE
+    }
+
     private fun navigateWithAnimation(fragment: Fragment) {
         parentFragmentManager.beginTransaction()
             .setCustomAnimations(
@@ -220,6 +286,7 @@ class Response_screen : Fragment() {
         if (show) {
             viewBinding.emptyStateContainer.visibility = View.GONE
             viewBinding.contentRecycler.visibility = View.GONE
+            viewBinding.loadMoreContainer.visibility = View.GONE
             viewBinding.progressLoading.visibility = View.GONE
             viewBinding.skeletonGridContainer.visibility = View.VISIBLE
 
