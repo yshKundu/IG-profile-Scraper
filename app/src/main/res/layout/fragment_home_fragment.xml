@@ -311,73 +311,6 @@
             app:layout_constraintStart_toStartOf="@id/search_bar"
             app:layout_constraintTop_toBottomOf="@id/search_bar" />
 
-        <!-- Category Quick-Filter Chips (Color-coded icons) -->
-        <HorizontalScrollView
-            android:id="@+id/boxy_cards_scroll_container"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:clipToPadding="false"
-            android:paddingHorizontal="2dp"
-            android:scrollbars="none"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tv_search_status">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/card_profile"
-                    style="@style/CategoryChip"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView style="@style/CategoryChipIcon" android:src="@drawable/ic_box_profile" app:tint="@color/accent_emerald" />
-                    <TextView style="@style/CategoryChipLabel" android:text="Profile" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/card_stories"
-                    style="@style/CategoryChip"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView style="@style/CategoryChipIcon" android:src="@drawable/ic_box_stories" app:tint="@color/accent_pink" />
-                    <TextView style="@style/CategoryChipLabel" android:text="Stories" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/card_posts"
-                    style="@style/CategoryChip"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView style="@style/CategoryChipIcon" android:src="@drawable/ic_box_posts" app:tint="@color/accent_cyan" />
-                    <TextView style="@style/CategoryChipLabel" android:text="Posts" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/card_reels"
-                    style="@style/CategoryChip"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView style="@style/CategoryChipIcon" android:src="@drawable/ic_box_reels" app:tint="@color/accent_purple_bright" />
-                    <TextView style="@style/CategoryChipLabel" android:text="Reels" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/card_highlights"
-                    style="@style/CategoryChip"
-                    android:layout_marginEnd="0dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView style="@style/CategoryChipIcon" android:src="@drawable/ic_box_highlights" app:tint="@color/accent_amber" />
-                    <TextView style="@style/CategoryChipLabel" android:text="Highlights" />
-                </LinearLayout>
-
-            </LinearLayout>
-        </HorizontalScrollView>
-
         <!-- Search History & Quick Try Container -->
         <LinearLayout
             android:id="@+id/history_container"
@@ -390,7 +323,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHeight_min="260dp"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/boxy_cards_scroll_container">
+            app:layout_constraintTop_toBottomOf="@id/tv_search_status">
 
             <LinearLayout
                 android:id="@+id/search_heading"
