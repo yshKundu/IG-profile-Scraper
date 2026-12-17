@@ -188,7 +188,6 @@ class Home_fragment : Fragment() {
         val viewsToAnimate = listOf(
             binding.liveStatsContainer,
             binding.searchBar,
-            binding.boxyCardsScrollContainer,
             binding.historyContainer
         )
         viewsToAnimate.forEachIndexed { index, target ->
