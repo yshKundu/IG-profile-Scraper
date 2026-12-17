@@ -2,17 +2,20 @@ package com.example.scraper
 
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.scraper.databinding.FragmentHomeFragmentBinding
 import kotlinx.coroutines.launch
@@ -74,6 +77,14 @@ class Home_fragment : Fragment() {
 
 
         playEntranceAnimation()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.isOnline.collect { online ->
+                    updateNetworkStatus(online)
+                }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.uiState.collect { state ->
@@ -237,6 +248,14 @@ class Home_fragment : Fragment() {
         ObjectAnimator.ofFloat(target, View.TRANSLATION_X, 0f, -14f, 14f, -10f, 10f, -5f, 5f, 0f)
             .setDuration(350)
             .start()
+    }
+
+    private fun updateNetworkStatus(isOnline: Boolean) {
+        val colorRes = if (isOnline) R.color.accent_emerald else R.color.accent_pink
+        val color = ContextCompat.getColor(requireContext(), colorRes)
+        binding.statusDot.backgroundTintList = ColorStateList.valueOf(color)
+        binding.tvStatusLabel.setTextColor(color)
+        binding.tvStatusLabel.text = if (isOnline) "ONLINE" else "OFFLINE"
     }
 
     private fun stopSearchAnimators() {
