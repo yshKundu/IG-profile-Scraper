@@ -89,6 +89,9 @@ class Home_fragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.uiState.collect { state ->
                 updateSearchingAnimation(state.isSearching)
+                binding.tvStatLatency.text = state.lastResponseTimeMs?.let {
+                    String.format(java.util.Locale.US, "⚡ %.1fs", it / 1000.0)
+                } ?: "⚡ --"
 
                 if (state.errMsg.isNotEmpty()) {
                     Toast.makeText(requireContext(), state.errMsg, Toast.LENGTH_SHORT).show()
@@ -122,6 +125,7 @@ class Home_fragment : Fragment() {
             }
         )
 
+        var latestUsername: String? = null
         binding.historyRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.historyRecycler.adapter = historyAdapter
         viewLifecycleOwner.lifecycleScope.launch {
@@ -130,8 +134,22 @@ class Home_fragment : Fragment() {
                 binding.historyRecycler.visibility = if (hasHistory) View.VISIBLE else View.GONE
                 binding.emptyHistoryLayout.visibility = if (hasHistory) View.GONE else View.VISIBLE
                 binding.btnClearHistory.visibility = if (hasHistory) View.VISIBLE else View.GONE
+                latestUsername = historyList.firstOrNull()?.username
+                binding.tvStatSaved.text = historyList.size.toString()
+                binding.tvStatLastUser.text = latestUsername?.let { "@$it" } ?: "--"
                 historyAdapter.submitList(historyList)
             }
+        }
+
+        binding.tileLastProfile.setOnClickListener {
+            val target = latestUsername
+            if (target.isNullOrBlank()) {
+                Toast.makeText(requireContext(), "No recent profile to scan", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            binding.searchInput.setText(target)
+            binding.searchInput.setSelection(target.length)
+            viewModel.getProfile(target)
         }
 
 
@@ -168,7 +186,7 @@ class Home_fragment : Fragment() {
 
     private fun playEntranceAnimation() {
         val viewsToAnimate = listOf(
-            binding.metricsTilesContainer,
+            binding.liveStatsContainer,
             binding.searchBar,
             binding.boxyCardsScrollContainer,
             binding.historyContainer

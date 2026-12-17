@@ -43,7 +43,8 @@ data class HomeUiState(
     val hasFetchedPosts: Boolean = false,
     val hasFetchedReels: Boolean = false,
     val hasFetchedStories: Boolean = false,
-    val hasFetchedHighlights: Boolean = false
+    val hasFetchedHighlights: Boolean = false,
+    val lastResponseTimeMs: Long? = null
 )
 
 
@@ -180,8 +181,9 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             try {
-
+                val startTimeMs = System.currentTimeMillis()
                 val response = repository.getProfile(cleanUsername)
+                val elapsedMs = System.currentTimeMillis() - startTimeMs
 
                 android.util.Log.d("NAV_DEBUG", "code=${response.code()} isSuccessful=${response.isSuccessful} body=${response.body()}")
 
@@ -199,7 +201,8 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
                         _uiState.value = _uiState.value.copy(
                             isSearching = false,
                             profileInfo = scrapedProfile,
-                            shouldNavigate = true
+                            shouldNavigate = true,
+                            lastResponseTimeMs = elapsedMs
                         )
                 }else {
                     val errorMsg = when {
