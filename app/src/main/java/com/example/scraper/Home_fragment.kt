@@ -275,6 +275,18 @@ class Home_fragment : Fragment() {
         binding.tvStatusLabel.text = if (isOnline) "ONLINE" else "OFFLINE"
     }
 
+    fun setThemeToggleState(isDarkMode: Boolean) {
+        binding.imgThemeIcon.setImageResource(
+            if (isDarkMode) R.drawable.ic_theme_sun else R.drawable.ic_theme_moon
+        )
+        val tintRes = if (isDarkMode) R.color.accent_amber else R.color.accent_purple_bright
+        binding.imgThemeIcon.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(requireContext(), tintRes)
+        )
+        binding.btnThemeToggle.contentDescription =
+            if (isDarkMode) "Switch to light mode" else "Switch to dark mode"
+    }
+
     private fun stopSearchAnimators() {
         searchPulseAnimator?.cancel()
         searchPulseAnimator = null

@@ -57,7 +57,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-
+    implementation("androidx.datastore:datastore-preferences:1.3.0") //DataStore
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

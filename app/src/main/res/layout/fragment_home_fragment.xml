@@ -80,13 +80,15 @@
             android:id="@+id/status_pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
             android:background="@drawable/bg_dark_card"
             android:gravity="center_vertical"
+            android:minHeight="32dp"
             android:orientation="horizontal"
             android:paddingHorizontal="10dp"
             android:paddingVertical="6dp"
             app:layout_constraintBottom_toBottomOf="@id/img_app_logo"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/btn_theme_toggle"
             app:layout_constraintTop_toTopOf="@id/img_app_logo">
 
             <View
@@ -107,6 +109,30 @@
                 android:textColor="@color/accent_emerald"
                 android:textSize="10sp" />
         </LinearLayout>
+
+        <!-- Dark / Light Mode Toggle -->
+        <FrameLayout
+            android:id="@+id/btn_theme_toggle"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_dark_card"
+            android:clickable="true"
+            android:contentDescription="Toggle dark or light mode"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            app:layout_constraintBottom_toBottomOf="@id/img_app_logo"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/img_app_logo">
+
+            <ImageView
+                android:id="@+id/img_theme_icon"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_theme_sun"
+                app:tint="@color/accent_amber" />
+        </FrameLayout>
 
         <!-- Live Stats Tiles Container -->
         <LinearLayout
