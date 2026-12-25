@@ -149,6 +149,11 @@ class Home_fragment : Fragment() {
             }
         }
 
+        binding.btnThemeToggle.setOnClickListener {
+            val currentDarkMode = viewModel.uiState.value.dark_mode
+            viewModel.setDark_mode(!currentDarkMode)
+        }
+
         binding.tileLastProfile.setOnClickListener {
             val target = latestUsername
             if (target.isNullOrBlank()) {

@@ -35,7 +35,7 @@
         android:fontFamily="sans-serif-black"
         android:letterSpacing="0.02"
         android:text="No Recent Searches"
-        android:textColor="@color/white"
+        android:textColor="@color/text_primary"
         android:textSize="18sp" />
 
     <TextView

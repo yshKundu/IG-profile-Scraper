@@ -135,7 +135,7 @@
             android:max="100"
             android:progress="0"
             android:progressTint="@color/accent_pink"
-            android:progressBackgroundTint="#232B3E" />
+            android:progressBackgroundTint="@color/card_stroke_dark" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

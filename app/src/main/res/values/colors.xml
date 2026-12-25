@@ -3,38 +3,42 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Neutral Obsidian & Midnight Slate Background (Replaces heavy purple) -->
-    <color name="bg_dark_start">#111625</color>
-    <color name="bg_dark_center">#0B0E17</color>
-    <color name="bg_dark_end">#07090E</color>
+    <!-- Crisp Light Slate Background -->
+    <color name="bg_dark_start">#F8FAFC</color>
+    <color name="bg_dark_center">#F1F5F9</color>
+    <color name="bg_dark_end">#E8EDF5</color>
 
     <!-- Primary Brand Accents -->
-    <color name="accent_purple_bright">#A78BFA</color>
+    <color name="accent_purple_bright">#7C3AED</color>
     <color name="accent_purple">#8B5CF6</color>
-    <color name="accent_purple_dark">#7C3AED</color>
-    <color name="accent_indigo">#EC4899</color> <!-- Gives buttons a sleek IG Violet-to-Rose gradient -->
+    <color name="accent_purple_dark">#6D28D9</color>
+    <color name="accent_indigo">#EC4899</color>
 
-    <!-- Multi-Tone Semantic Accents -->
-    <color name="accent_cyan">#38BDF8</color>
-    <color name="accent_pink">#F43F5E</color>
-    <color name="accent_emerald">#34D399</color>
-    <color name="accent_amber">#FBBF24</color>
+    <!-- Multi-Tone Semantic Accents (WCAG-tuned for Light Surfaces) -->
+    <color name="accent_cyan">#0284C7</color>
+    <color name="accent_pink">#E11D48</color>
+    <color name="accent_emerald">#059669</color>
+    <color name="accent_amber">#D97706</color>
 
-    <!-- Clean Neutral Card & Surface Colors -->
-    <color name="card_bg_dark">#131824</color>
-    <color name="card_bg_dark_elevated">#1A2132</color>
-    <color name="card_stroke_dark">#232B3E</color>
-    <color name="search_input_bg">#121723</color>
-    <color name="bottom_nav_bg">#0D111A</color>
+    <!-- Clean Light Card & Surface Colors -->
+    <color name="card_bg_dark">#FFFFFF</color>
+    <color name="card_bg_dark_elevated">#F8FAFC</color>
+    <color name="card_stroke_dark">#E2E8F0</color>
+    <color name="search_input_bg">#FFFFFF</color>
+    <color name="bottom_nav_bg">#FFFFFF</color>
+    <color name="divider_subtle">#1A0F172A</color>
+    <color name="card_ripple">#1F0F172A</color>
+    <color name="category_selected_bg">#F3E8FF</color>
+    <color name="category_selected_stroke">#C4B5FD</color>
 
-    <!-- Crisp Neutral Text Hierarchy -->
-    <color name="text_primary">#F8FAFC</color>
-    <color name="text_secondary">#94A3B8</color>
-    <color name="text_hint">#64748B</color>
+    <!-- Crisp Light Text Hierarchy -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_hint">#94A3B8</color>
 
     <!-- Pro / Status Badge Colors -->
     <color name="pro_gold_start">#F59E0B</color>
     <color name="pro_gold_end">#D97706</color>
-    <color name="pro_badge_bg">#251B12</color>
-    <color name="pro_badge_stroke">#453019</color>
+    <color name="pro_badge_bg">#FEF3C7</color>
+    <color name="pro_badge_stroke">#FDE68A</color>
 </resources>

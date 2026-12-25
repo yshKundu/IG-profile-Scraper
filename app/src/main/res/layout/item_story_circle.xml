@@ -35,7 +35,7 @@
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:maxLines="1"
-        android:textColor="@color/white"
+        android:textColor="@color/text_primary"
         android:textSize="11sp"
         tools:text="Story" />
 

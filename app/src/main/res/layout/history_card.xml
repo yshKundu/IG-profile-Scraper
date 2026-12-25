@@ -48,7 +48,7 @@
             android:fontFamily="sans-serif-bold"
             android:maxLines="1"
             android:text="instagram"
-            android:textColor="@color/white"
+            android:textColor="@color/text_primary"
             android:textSize="15sp" />
 
         <!-- Full Name / Subtitle Details -->

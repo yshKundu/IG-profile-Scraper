@@ -2,6 +2,7 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.Scraper" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/bg_dark_center</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="Theme.Scraper" parent="Base.Theme.Scraper" />

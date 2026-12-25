@@ -11,8 +11,8 @@
     app:cardBackgroundColor="@color/card_bg_dark"
     app:cardCornerRadius="8dp"
     app:cardElevation="0dp"
-    app:rippleColor="#33FFFFFF"
-    app:strokeColor="#1AFFFFFF"
+    app:rippleColor="@color/card_ripple"
+    app:strokeColor="@color/divider_subtle"
     app:strokeWidth="1dp"
     tools:layout_width="130dp">
 

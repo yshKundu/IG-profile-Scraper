@@ -42,7 +42,7 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:tint="@color/white" />
+                    app:tint="@color/text_primary" />
 
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/avatar"
@@ -70,7 +70,7 @@
                     android:fontFamily="sans-serif-black"
                     android:letterSpacing="0.02"
                     android:maxLines="1"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -85,7 +85,7 @@
                 android:id="@+id/top_divider"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#1AFFFFFF" />
+                android:background="@color/divider_subtle" />
 
             <!-- Post Media Image / Container -->
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -152,7 +152,7 @@
                     android:fontFamily="sans-serif-bold"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="@id/post_image"
@@ -243,7 +243,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:fontFamily="sans-serif-bold"
-                        android:textColor="@color/white"
+                        android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         tools:text="14.2k" />
                 </LinearLayout>
