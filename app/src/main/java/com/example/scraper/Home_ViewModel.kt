@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.net.ConnectException
@@ -83,8 +85,26 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
 
     val repository : Home_Repository = Home_Repository()
 
-    private val historyDao = AppDatabase.getDatabase(application).historyDao()
 
+    val dataStore_Repository = DataStore_Repository(application)
+
+    init {
+        viewModelScope.launch {
+            dataStore_Repository.getDark_mode().collect { enabled ->
+                _uiState.update { currentState ->
+                    currentState.copy(dark_mode = enabled)
+                }
+            }
+        }
+    }
+
+    fun setDark_mode(enabled : Boolean){
+        viewModelScope.launch {
+            dataStore_Repository.writeDark_Mode(enabled)
+        }
+    }
+
+    private val historyDao = AppDatabase.getDatabase(application).historyDao()
     val searchHistory: StateFlow<List<HistoryEntity>> = historyDao.getHistory()
         .stateIn(
             scope = viewModelScope,
