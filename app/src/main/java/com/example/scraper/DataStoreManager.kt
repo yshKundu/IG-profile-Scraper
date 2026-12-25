@@ -26,7 +26,7 @@ class DataStoreManager(val context : Context) {
 
     fun readDark_Mode(): Flow<Boolean> {
         return context.dataStore.data.map { preferences ->
-            preferences[Dark_Mode] ?: false
+            preferences[Dark_Mode] ?: true
         }
     }
 }
