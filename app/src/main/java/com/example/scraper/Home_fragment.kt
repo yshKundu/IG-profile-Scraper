@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -41,6 +42,13 @@ class Home_fragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.uiState.collect { state ->
+                var dark_mode = state.dark_mode
+                setThemeToggleState(dark_mode)
+                applyTheme(dark_mode)
+            }
+        }
 
         // 1. Show/Hide Clear Button while typing
         binding.searchInput.addTextChangedListener(object : android.text.TextWatcher {
@@ -285,6 +293,17 @@ class Home_fragment : Fragment() {
         )
         binding.btnThemeToggle.contentDescription =
             if (isDarkMode) "Switch to light mode" else "Switch to dark mode"
+    }
+
+    fun applyTheme(isDarkMode: Boolean) {
+        val targetMode = if (isDarkMode) {
+            AppCompatDelegate.MODE_NIGHT_YES
+        } else {
+            AppCompatDelegate.MODE_NIGHT_NO
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != targetMode) {
+            AppCompatDelegate.setDefaultNightMode(targetMode)
+        }
     }
 
     private fun stopSearchAnimators() {
