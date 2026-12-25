@@ -17,13 +17,14 @@ val Context.dataStore : DataStore<Preferences> by
 private val Notifcation = booleanPreferencesKey("notifications")
 
 class DataStoreManager(val context : Context) {
+
     suspend fun writeDark_Mode(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[Dark_Mode] = enabled
         }
     }
 
-    suspend fun readDark_Mode(): Flow<Boolean> {
+    fun readDark_Mode(): Flow<Boolean> {
         return context.dataStore.data.map { preferences ->
             preferences[Dark_Mode] ?: false
         }

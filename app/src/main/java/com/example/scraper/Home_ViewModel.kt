@@ -44,7 +44,8 @@ data class HomeUiState(
     val hasFetchedReels: Boolean = false,
     val hasFetchedStories: Boolean = false,
     val hasFetchedHighlights: Boolean = false,
-    val lastResponseTimeMs: Long? = null
+    val lastResponseTimeMs: Long? = null,
+    val dark_mode : Boolean = false
 )
 
 
@@ -91,6 +92,7 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = emptyList()
         )
 
+
     private val connectivityManager =
         application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
@@ -136,6 +138,7 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
         val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
     }
 
     var activeUser : String = " "
