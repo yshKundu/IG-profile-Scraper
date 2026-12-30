@@ -413,7 +413,8 @@ class Response_screen : Fragment() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isRemoving || requireActivity().isFinishing) {
+        val activity = activity ?: return
+        if (!activity.isChangingConfigurations && (isRemoving || activity.isFinishing)) {
             viewModel.clearProfileData()
         }
     }

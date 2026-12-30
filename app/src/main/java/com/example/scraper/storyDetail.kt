@@ -93,10 +93,12 @@ class storyDetail() : Fragment() {
         return inflater.inflate(R.layout.stories_screen, container, false)
     }
 
-    val selectedStory = viewModel.uiState.value.selectedStory
-    val initialPosition = viewModel.uiState.value.storyInitialPosition
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+
+        val selectedStory = viewModel.uiState.value.selectedStory
+        val initialPosition = viewModel.uiState.value.storyInitialPosition
+
         super.onViewCreated(view, savedInstanceState)
 
         storyList = selectedStory?.items ?: emptyList()
