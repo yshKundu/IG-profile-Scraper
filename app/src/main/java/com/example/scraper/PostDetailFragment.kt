@@ -23,9 +23,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 
-class PostDetailFragment(val selectedPost: items? = null) : Fragment() {
+class PostDetailFragment() : Fragment() {
 
     private val viewModel: Home_ViewModel by activityViewModels()
+    private val selectedPost: items?
+        get() = viewModel.uiState.value.selectedPost
+
     private var exoPlayer: ExoPlayer? = null
     private var currentSlideIndex = 0
     private var pinchZoomHandler: PinchZoomHandler? = null

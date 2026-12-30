@@ -42,6 +42,7 @@ class Response_screen : Fragment() {
 
         postsGridAdapter = postsAdapter { selectedItem ->
             val resolvedItem = resolveMediaIfAvailable(selectedItem)
+            viewModel.selectPost(resolvedItem)
             navigateWithAnimation(PostDetailFragment(resolvedItem))
         }
 
@@ -118,7 +119,8 @@ class Response_screen : Fragment() {
                         if (hasStories) {
                             viewBinding.contentRecycler.adapter =
                                 storyCircleAdapter(storiesData) { completeData, clickedPosition ->
-                                    navigateWithAnimation(storyDetail(completeData, clickedPosition))
+                                    viewModel.selectedStory(completeData, clickedPosition)
+                                    navigateWithAnimation(storyDetail())
                                 }
                             triggerGridEntranceIfNeeded()
                         } else {
@@ -187,7 +189,8 @@ class Response_screen : Fragment() {
                             lastOpenedHighlight = highlightData
                             viewModel.onHighlightOpened()
                             lastOpenedHighlight = null
-                            navigateWithAnimation(storyDetail(highlightData))
+                            viewModel.selectedStory(highlightData)
+                            navigateWithAnimation(storyDetail())
                         }
                     }
 
