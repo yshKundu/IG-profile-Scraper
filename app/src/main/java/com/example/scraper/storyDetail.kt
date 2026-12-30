@@ -18,21 +18,24 @@ import android.widget.TextView
 import android.widget.VideoView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 
-class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: Int = 0) : Fragment() {
+class storyDetail() : Fragment() {
+
 
     companion object {
         private const val IMAGE_STORY_DURATION_MS = 5000L
         private const val PROGRESS_TICK_MS = 30L
     }
 
+    private val viewModel: Home_ViewModel by activityViewModels()
+    private var currentIndex: Int = 0
     private var storyList: List<StoryItem> = emptyList()
-    private var currentIndex: Int = initialPosition
     private var isCurrentStoryVideo: Boolean = false
     private var isVideoPrepared: Boolean = false
     private var isStoryPaused: Boolean = false
@@ -90,6 +93,8 @@ class storyDetail(val selectedStory: StoryItems? = null, val initialPosition: In
         return inflater.inflate(R.layout.stories_screen, container, false)
     }
 
+    val selectedStory = viewModel.uiState.value.selectedStory
+    val initialPosition = viewModel.uiState.value.storyInitialPosition
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

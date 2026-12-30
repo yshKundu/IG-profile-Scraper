@@ -43,7 +43,7 @@ class Response_screen : Fragment() {
         postsGridAdapter = postsAdapter { selectedItem ->
             val resolvedItem = resolveMediaIfAvailable(selectedItem)
             viewModel.selectPost(resolvedItem)
-            navigateWithAnimation(PostDetailFragment(resolvedItem))
+            navigateWithAnimation(PostDetailFragment())
         }
 
         viewBinding.btnLoadMore.setOnClickListener {
