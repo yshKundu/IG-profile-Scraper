@@ -47,7 +47,10 @@ data class HomeUiState(
     val hasFetchedStories: Boolean = false,
     val hasFetchedHighlights: Boolean = false,
     val lastResponseTimeMs: Long? = null,
-    val dark_mode : Boolean = true
+    val dark_mode : Boolean = true,
+    val selectedPost: items? = null,
+    val selectedStory: StoryItems? = null,
+    val storyInitialPosition: Int = 0
 )
 
 
@@ -166,6 +169,19 @@ class Home_ViewModel(application: Application) : AndroidViewModel(application) {
     var highlightCache = mutableMapOf<String, StoryItems>()
     fun selectCategory(category: CategoryType) {
         _uiState.value = _uiState.value.copy(selectedCategory = category)
+    }
+
+    fun selectPost(post: items){
+        _uiState.value = _uiState.value.copy(
+            selectedPost = post
+        )
+    }
+
+    fun selectedStory(story: StoryItems, initialPosition: Int = 0){
+        _uiState.value = _uiState.value.copy(
+            selectedStory = story,
+            storyInitialPosition = initialPosition
+        )
     }
 
     fun getProfile(userName : String){
