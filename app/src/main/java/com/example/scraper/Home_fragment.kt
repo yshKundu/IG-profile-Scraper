@@ -44,9 +44,9 @@ class Home_fragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.uiState.collect { state ->
-                var dark_mode = state.dark_mode
-                setThemeToggleState(dark_mode)
-                applyTheme(dark_mode)
+                val darkMode = state.dark_mode ?: return@collect
+                setThemeToggleState(darkMode)
+                applyTheme(darkMode)
             }
         }
 
@@ -150,7 +150,7 @@ class Home_fragment : Fragment() {
         }
 
         binding.btnThemeToggle.setOnClickListener {
-            val currentDarkMode = viewModel.uiState.value.dark_mode
+            val currentDarkMode = viewModel.uiState.value.dark_mode ?: return@setOnClickListener
             viewModel.setDark_mode(!currentDarkMode)
         }
 

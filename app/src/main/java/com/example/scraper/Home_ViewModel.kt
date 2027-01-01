@@ -47,7 +47,7 @@ data class HomeUiState(
     val hasFetchedStories: Boolean = false,
     val hasFetchedHighlights: Boolean = false,
     val lastResponseTimeMs: Long? = null,
-    val dark_mode : Boolean = true,
+    val dark_mode : Boolean? = null,
     val selectedPost: items? = null,
     val selectedStory: StoryItems? = null,
     val storyInitialPosition: Int = 0
