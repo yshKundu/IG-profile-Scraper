@@ -8,7 +8,6 @@ import android.net.NetworkCapabilities
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -52,17 +50,6 @@ data class HomeUiState(
     val selectedStory: StoryItems? = null,
     val storyInitialPosition: Int = 0
 )
-
-
-
-private fun parseNetworkException(ex: Throwable): String {
-    return when (ex) {
-        is UnknownHostException -> "No internet connection. Please check your network."
-        is SocketTimeoutException -> "Request timed out. Server took too long to respond."
-        is IOException -> "Network error occurred. Please try again."
-        else -> ex.localizedMessage ?: "An unexpected error occurred"
-    }
-}
 
 private fun parseHttpError(statusCode: Int, rawErrorBody: String?): String {
     val errorText = rawErrorBody?.lowercase() ?: ""

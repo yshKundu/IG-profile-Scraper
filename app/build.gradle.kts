@@ -60,11 +60,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.3.0") //DataStore
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.retrofit2:retrofit:3.0.0")
     implementation("com.squareup.retrofit2:converter-gson:3.0.0")
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-exoplayer:1.11.1") // aapka current version
     implementation("androidx.media3:media3-ui:1.11.1")        // same version!
     implementation(libs.androidx.activity.ktx)
